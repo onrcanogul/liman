@@ -396,6 +396,25 @@ one is healthy. A load balancer that checks both and sends traffic to the
 healthy one sees no gap (in a trial, 3,154 requests over two deploys, none
 failed).
 
+The port no release is on must **refuse** connections, not swallow them. A
+load balancer passes a refused port over at once; on one that does not
+answer it waits out its connect timeout first, on every request it sends
+that way (found in production: Nginx in a container, `ufw` on the server,
+every few requests five seconds late). That is what `ufw` does to a
+container that asks an address of the server nothing is published on: it
+drops the packets. A port a release is on is not affected, as Docker's own
+rules carry that traffic past `ufw`. Where the load balancer runs in a
+container and the server has `ufw`, have it reject instead, for the
+network the load balancer is on:
+
+```
+ufw insert 1 reject from 172.19.0.0/16 to 172.19.0.1 port 8080:8081 proto tcp
+```
+
+and check from the load balancer's container that the idle port answers at
+once (`connection refused`, not a timeout). `limand app create` says so
+when it registers two endpoints that are not on the loopback address.
+
 **Who may publish where.** Docker's published ports pass by ufw and similar
 firewalls: a port on 0.0.0.0 can be reached from anywhere the server can,
 whatever `ufw` says; only a firewall in front of the server (the provider's)

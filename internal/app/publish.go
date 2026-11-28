@@ -51,6 +51,13 @@ func (e Endpoint) Public() bool {
 	return !ip.IsLoopback() && !ip.IsPrivate()
 }
 
+// Loopback reports whether the endpoint is on the loopback address, where
+// no firewall stands between it and whoever asks.
+func (e Endpoint) Loopback() bool {
+	ip, err := netip.ParseAddr(e.IP())
+	return err == nil && ip.IsLoopback()
+}
+
 // Overlaps reports whether two endpoints claim the same port: on the same
 // address, or one of them on every address (0.0.0.0, ::).
 func (e Endpoint) Overlaps(other Endpoint) bool {
