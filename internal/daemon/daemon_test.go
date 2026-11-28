@@ -818,6 +818,14 @@ func TestAppCreatePublished(t *testing.T) {
 	if !strings.Contains(td.stdout.String(), "published on 10.8.0.1:8080,10.8.0.1:8081") {
 		t.Errorf("stdout:\n%s", td.stdout.String())
 	}
+	// Two endpoints off the loopback address: a word about the idle one.
+	if !strings.Contains(td.stderr.String(), "must refuse connections") {
+		t.Errorf("no note about the idle port, stderr:\n%s", td.stderr.String())
+	}
+	td.stderr.buf.Reset()
+	if code := td.Run(ctx, []string{"app", "create", "local", "--repo", "r.example.com/local", "--publish", "7001,7002"}); code != exitOK || strings.Contains(td.stderr.String(), "must refuse connections") {
+		t.Errorf("loopback endpoints: code %d, stderr %s", code, td.stderr.String())
+	}
 	// Another app cannot take either endpoint, nor all addresses on the port.
 	if code := td.Run(ctx, []string{"app", "create", "other", "--repo", "r.example.com/other", "--publish", "0.0.0.0:8081"}); code != exitError || !strings.Contains(td.stderr.String(), "registered to api") {
 		t.Errorf("overlapping endpoint: code %d, stderr %s", code, td.stderr.String())

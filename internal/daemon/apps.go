@@ -197,6 +197,12 @@ func (d *Daemon) appCreate(ctx context.Context, args []string) int {
 			fmt.Fprintf(d.Stderr, "Note: %s can be reached from anywhere the server can. Docker's published ports pass by ufw and similar firewalls; only a firewall in front of the server (the provider's) stops them.\n", e.Address())
 		}
 	}
+	// Of two endpoints one is always idle, and a load balancer in a container
+	// asks it through the server's firewall: a dropped packet there costs its
+	// connect timeout on every request sent that way.
+	if len(publish) == 2 && (!publish[0].Loopback() || !publish[1].Loopback()) {
+		fmt.Fprintf(d.Stderr, "Note: of %s one is always idle, and it must refuse connections rather than drop them: a load balancer waits out its connect timeout on a port that does not answer. ufw drops what a container sends to a port nothing is published on; where the load balancer runs in a container, add a reject rule for its network (see \"Two ports\" in the README).\n", publish.String())
+	}
 	fmt.Fprintf(d.Stdout, "Registered %s: images from %s, %s. Its pipeline deploys it with:\n  liman trigger --digest <digest> --file app.yaml\n", name, *repo, where)
 	return exitOK
 }
