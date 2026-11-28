@@ -68,6 +68,11 @@ else
     step "The engine's integration tests, against rootful Podman"
     as_root "GOPATH=$(go env GOPATH)" "GOMODCACHE=$(go env GOMODCACHE)" "GOCACHE=$(go env GOCACHE)" \
         LIMAN_TEST_ENGINE=podman go test -v -count=1 -tags integration ./internal/docker/
+    # Root has just written to the runner's build and module caches. On a
+    # cold cache that is most of it, the index of the standard library
+    # included, and the build below, as the runner, then cannot read it
+    # ("package flag is not in std", "permission denied").
+    sudo chown -R "$(id -u):$(id -g)" "$(go env GOCACHE)" "$(go env GOMODCACHE)"
 fi
 
 step "A registry that wants a password"
